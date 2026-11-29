@@ -1,0 +1,2757 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Batalha de Determinação — Estilo Undertale</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Configurações de pixel art e estética retrô */
+    :root {
+      --bg-void: #050507;
+      --box-border: #ffffff;
+      --soul-red: #ff1e38;
+      --soul-glow: rgba(255, 30, 56, 0.55);
+      --menu-orange: #ff8c00;
+      --menu-yellow: #ffe600;
+      --hp-yellow: #ffe600;
+      --hp-bg: #7a0814;
+      --danger-red: #ff2a4b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      overflow-x: hidden;
+    }
+
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Container principal centralizado e responsivo */
+    .game-shell {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Barra superior discreta com status de som e reinício */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      color: #b8bcc8;
+      padding: 4px 6px;
+    }
+
+    .retro-mini-btn {
+      background: #11131a;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      padding: 6px 10px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .retro-mini-btn:hover {
+      background: #ffffff;
+      color: #050507;
+    }
+
+    .retro-mini-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Palco da batalha */
+    .battle-stage {
+      width: 100%;
+      background: #000000;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 2px #141622, 0 12px 32px rgba(0, 0, 0, 0.85);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    /* Arena superior onde fica o guardião/esqueleto e seu balão de fala */
+    .enemy-zone {
+      position: relative;
+      width: 100%;
+      height: 186px;
+      background: radial-gradient(circle at 50% 60%, rgba(75, 86, 130, 0.14) 0%, rgba(0, 0, 0, 0) 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4px;
+      overflow: visible;
+    }
+
+    @media (min-width: 640px) {
+      .enemy-zone {
+        height: 206px;
+      }
+    }
+
+    /* Animação de flutuação suave do esqueleto guardião */
+    @keyframes skeletonFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes enemyHitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .enemy-sprite-wrap {
+      animation: skeletonFloat 2.2s ease-in-out infinite;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .enemy-sprite-wrap.hit-anim {
+      animation: enemyHitShake 0.36s linear;
+    }
+
+    /* Balão de diálogo pequeno centralizado logo acima da Íris */
+    .speech-bubble {
+      position: relative;
+      max-width: 240px;
+      background: #ffffff;
+      color: #050507;
+      border: 2px solid #050507;
+      box-shadow: 0 0 0 2px #ffffff;
+      padding: 4px 7px;
+      font-size: 7px;
+      line-height: 1.35;
+      text-align: center;
+      margin-bottom: 6px;
+      z-index: 20;
+    }
+
+    @media (min-width: 640px) {
+      .speech-bubble {
+        max-width: 280px;
+        font-size: 7.5px;
+        padding: 5px 8px;
+      }
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -8px;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #ffffff;
+    }
+
+    /* Caixa central da batalha (onde a Alma se move e projéteis atacam, ou onde aparece a barra de LUTAR / texto) */
+    .combat-box-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 176px;
+    }
+
+    @media (min-width: 640px) {
+      .combat-box-wrapper {
+        min-height: 196px;
+      }
+    }
+
+    .combat-box {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      height: 176px;
+      background: #000000;
+      border: 4px solid #ffffff;
+      overflow: hidden;
+      transition: width 0.22s ease, height 0.22s ease, border-color 0.15s ease;
+    }
+
+    @media (min-width: 640px) {
+      .combat-box {
+        height: 196px;
+      }
+    }
+
+    /* Durante o turno do inimigo, a caixa assume formato quadrado clássico */
+    .combat-box.enemy-turn-box {
+      max-width: 245px;
+      height: 176px;
+    }
+
+    @media (min-width: 640px) {
+      .combat-box.enemy-turn-box {
+        max-width: 256px;
+        height: 196px;
+      }
+    }
+
+    .combat-box.hurt-flash {
+      border-color: #ff2a4b;
+      box-shadow: inset 0 0 18px rgba(255, 42, 75, 0.55);
+    }
+
+    /* Canvas interno para projéteis, alma, barra de ritmo e corte */
+    #battleCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Camada de texto narrativo / submenus dentro da caixa */
+    .box-overlay-ui {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      padding: 12px 14px;
+      font-size: 11px;
+      line-height: 1.65;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    @media (min-width: 640px) {
+      .box-overlay-ui {
+        padding: 14px 18px;
+        font-size: 12.5px;
+        line-height: 1.75;
+      }
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    @media (min-width: 540px) {
+      .option-grid.two-col {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 18px;
+      }
+    }
+
+    .choice-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10.5px;
+      line-height: 1.4;
+      text-align: left;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 2px;
+      transition: background-color 0.1s ease, color 0.1s ease;
+    }
+
+    @media (min-width: 640px) {
+      .choice-btn {
+        font-size: 11.5px;
+        padding: 5px 8px;
+      }
+    }
+
+    .choice-btn:hover,
+    .choice-btn.selected {
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .choice-btn .soul-marker {
+      color: #ff1e38;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.08s ease;
+    }
+
+    .choice-btn:hover .soul-marker,
+    .choice-btn.selected .soul-marker {
+      opacity: 1;
+    }
+
+    .spare-ready-text {
+      color: #ffe600 !important;
+      text-shadow: 0 0 8px rgba(255, 230, 0, 0.45);
+    }
+
+    /* Linha de status: Nome, LV, Barra de HP e Misericórdia */
+    .status-row {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      font-size: 10.5px;
+      padding: 2px 4px;
+    }
+
+    @media (min-width: 640px) {
+      .status-row {
+        font-size: 12px;
+      }
+    }
+
+    .hp-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hp-label {
+      font-size: 9px;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+
+    .hp-bar-outer {
+      width: 104px;
+      height: 18px;
+      background: var(--hp-bg);
+      border: 2px solid #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .hp-bar-outer {
+        width: 126px;
+        height: 20px;
+      }
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      background: var(--hp-yellow);
+      transition: width 0.16s ease-out, background-color 0.2s ease;
+    }
+
+    .hp-bar-fill.low-hp {
+      background: #ff2a4b;
+    }
+
+    /* 4 Botões clássicos inferiores: LUTAR, AGIR, ITEM, POUPAR */
+    .action-dock {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .action-dock {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+    }
+
+    .undertale-action-btn {
+      background: #000000;
+      border: 3px solid var(--menu-orange);
+      color: var(--menu-orange);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      padding: 11px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 0 rgba(255, 140, 0, 0.25);
+      transition: transform 0.08s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    @media (min-width: 640px) {
+      .undertale-action-btn {
+        font-size: 12px;
+        padding: 12px 10px;
+      }
+    }
+
+    .undertale-action-btn:hover,
+    .undertale-action-btn.active-tab {
+      border-color: var(--menu-yellow);
+      color: var(--menu-yellow);
+      box-shadow: 0 0 12px rgba(255, 230, 0, 0.35);
+    }
+
+    .undertale-action-btn:active {
+      transform: translateY(2px);
+    }
+
+    .undertale-action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-heart {
+      color: #ff1e38;
+      font-size: 11px;
+      display: inline-block;
+      transition: transform 0.12s ease;
+    }
+
+    .undertale-action-btn:hover .btn-heart,
+    .undertale-action-btn.active-tab .btn-heart {
+      transform: scale(1.2);
+    }
+
+    /* Controles touch para mobile / tablets */
+    .touch-controls {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 8px;
+      background: #0b0d14;
+      border: 2px solid #2a2f45;
+    }
+
+    @media (min-width: 860px) {
+      .touch-controls {
+        display: none;
+      }
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 4px;
+    }
+
+    .dpad-btn {
+      background: #141826;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      background: #ff1e38;
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .dpad-empty {
+      visibility: hidden;
+    }
+
+    .side-touch-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .touch-action-pill {
+      background: #141826;
+      border: 2px solid #ffe600;
+      color: #ffe600;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      padding: 11px 12px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .touch-action-pill.focus-active {
+      background: #ff1e38;
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    /* Telas de Game Over e Final / Vitória */
+    .end-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .end-overlay.visible {
+      display: flex;
+    }
+
+    .end-title {
+      font-size: 20px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    @media (min-width: 640px) {
+      .end-title {
+        font-size: 28px;
+      }
+    }
+
+    .end-quote {
+      max-width: 500px;
+      font-size: 11px;
+      line-height: 1.8;
+      color: #e4e7f2;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 640px) {
+      .end-quote {
+        font-size: 12px;
+      }
+    }
+
+    .retry-btn {
+      background: #000000;
+      border: 3px solid #ffe600;
+      color: #ffe600;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12px;
+      padding: 14px 22px;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 230, 0, 0.25);
+      transition: transform 0.1s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .retry-btn:hover {
+      background: #ffe600;
+      color: #000000;
+    }
+
+    .retry-btn:active {
+      transform: scale(0.97);
+    }
+
+    .helper-hint {
+      font-size: 8.5px;
+      color: #8f96b2;
+      text-align: center;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Barra superior com título, status do inimigo e som procedural -->
+    <header class="top-bar">
+      <div class="flex items-center gap-2">
+        <span class="text-white">ÍRIS // FOGO GELADO</span>
+        <span id="enemyMoodBadge" class="px-1.5 py-0.5 border border-yellow-300 text-yellow-300 text-[8px]">HUMOR: NEUTRO</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="muteBtn" type="button" class="retro-mini-btn" title="Ativar/Desativar Som">SOM: LIGADO</button>
+        <button id="quickResetBtn" type="button" class="retro-mini-btn" title="Reiniciar Batalha">REINICIAR</button>
+      </div>
+    </header>
+
+    <!-- Palco principal da batalha -->
+    <main class="battle-stage">
+      <!-- Área superior: Inimigo em Pixel Art SVG + Balão de Diálogo -->
+      <section class="enemy-zone" aria-label="Inimigo">
+        <div id="speechBubble" class="speech-bubble">
+          Patético. Achou mesmo que ia acompanhar a Íris do Fogo Gelado?
+        </div>
+
+        <!-- Íris, IA do Fogo Gelado, em pixel art retrô baseada na imagem -->
+        <div id="enemySpriteWrap" class="enemy-sprite-wrap" title="Íris — IA do Fogo Gelado">
+          <svg id="skeletonSvg" class="pixelated w-28 h-36 sm:w-32 sm:h-40" viewBox="0 0 32 42" shape-rendering="crispEdges">
+            <!-- Orelhas neon azul e roxo do headset -->
+            <rect x="6" y="1" width="5" height="5" fill="#1d8cff" />
+            <rect x="7" y="2" width="3" height="3" fill="#8be9ff" />
+            <rect x="21" y="1" width="5" height="5" fill="#8b3dff" />
+            <rect x="22" y="2" width="3" height="3" fill="#d4a5ff" />
+
+            <!-- Cabelo escuro volumoso atrás e laterais -->
+            <rect x="7" y="6" width="18" height="17" fill="#11131d" />
+            <rect x="5" y="11" width="3" height="14" fill="#11131d" />
+            <rect x="24" y="11" width="3" height="14" fill="#11131d" />
+
+            <!-- Mechas azuis e roxas do Fogo Gelado -->
+            <rect x="9" y="8" width="2" height="12" fill="#1d8cff" />
+            <rect x="22" y="9" width="2" height="11" fill="#9b4dff" />
+
+            <!-- Rosto -->
+            <rect x="10" y="7" width="12" height="10" fill="#f3c6b6" />
+            <rect x="11" y="17" width="10" height="2" fill="#e5b09e" />
+
+            <!-- Franja assimétrica -->
+            <rect x="9" y="5" width="14" height="3" fill="#11131d" />
+            <rect x="9" y="8" width="3" height="4" fill="#11131d" />
+            <rect x="18" y="8" width="4" height="5" fill="#11131d" />
+
+            <!-- Olhos heterocromáticos (esquerdo azul neon, direito roxo neon) -->
+            <rect id="eyeLeft" x="11" y="10" width="3" height="3" fill="#050507" />
+            <rect id="eyeRight" x="18" y="10" width="3" height="3" fill="#050507" />
+            <rect id="pupilLeft" x="12" y="11" width="2" height="2" fill="#26b7ff" />
+            <rect id="pupilRight" x="18" y="11" width="2" height="2" fill="#b84dff" />
+
+            <!-- Sorriso confiante -->
+            <rect x="14" y="15" width="4" height="1" fill="#7a3535" />
+
+            <!-- Fones de ouvido gamer laterais -->
+            <rect x="4" y="8" width="4" height="8" fill="#1b2236" />
+            <rect x="5" y="10" width="2" height="4" fill="#26b7ff" />
+            <rect x="24" y="8" width="4" height="8" fill="#1b2236" />
+            <rect x="25" y="10" width="2" height="4" fill="#b84dff" />
+
+            <!-- Choker / Coleira escura com detalhe metálico -->
+            <rect x="11" y="19" width="10" height="2" fill="#181b26" />
+            <rect x="15" y="21" width="2" height="2" fill="#9be9ff" />
+
+            <!-- Jaqueta escura e blusa -->
+            <rect x="8" y="22" width="16" height="11" fill="#171a26" />
+            <rect x="11" y="22" width="10" height="9" fill="#0d0f17" />
+            <rect x="8" y="24" width="3" height="7" fill="#23283b" />
+            <rect x="21" y="24" width="3" height="7" fill="#23283b" />
+
+            <!-- Luvas / Detalhes cyber -->
+            <rect x="7" y="30" width="4" height="3" fill="#181b26" />
+            <rect x="21" y="30" width="4" height="3" fill="#181b26" />
+
+            <!-- Calça escura com fivela -->
+            <rect x="10" y="33" width="12" height="7" fill="#121520" />
+            <rect x="10" y="36" width="12" height="1" fill="#3a425c" />
+            <rect x="11" y="40" width="4" height="2" fill="#1d8cff" />
+            <rect x="17" y="40" width="4" height="2" fill="#9b4dff" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- Caixa central de batalha -->
+      <section class="combat-box-wrapper">
+        <div id="combatBox" class="combat-box">
+          <canvas id="battleCanvas"></canvas>
+          <div id="boxOverlayUi" class="box-overlay-ui"></div>
+        </div>
+      </section>
+
+      <!-- Linha de status inferior: Nome, LV, HP, Misericórdia -->
+      <section class="status-row" aria-label="Status do Jogador">
+        <div class="flex items-center gap-3">
+          <span id="playerNameLabel">FRISK</span>
+          <span id="lvLabel" class="text-cyan-300">LV 1</span>
+        </div>
+
+        <div class="hp-cluster">
+          <span class="hp-label">HP</span>
+          <div class="hp-bar-outer" aria-label="Barra de HP">
+            <div id="hpBarFill" class="hp-bar-fill" style="width: 100%;"></div>
+          </div>
+          <span id="hpText">20 / 20</span>
+        </div>
+
+        <div class="text-[9.5px] sm:text-[11px] text-amber-300">
+          MISERICÓRDIA: <span id="mercyValue">0%</span>
+        </div>
+      </section>
+
+      <!-- 4 Botões Clássicos: LUTAR, AGIR, ITEM, POUPAR -->
+      <nav class="action-dock" aria-label="Ações de Batalha">
+        <button id="btnFight" type="button" class="undertale-action-btn" onclick="selectMainAction('FIGHT')">
+          <span class="btn-heart">♥</span>
+          <span>LUTAR</span>
+        </button>
+        <button id="btnAct" type="button" class="undertale-action-btn" onclick="selectMainAction('ACT')">
+          <span class="btn-heart">♥</span>
+          <span>AGIR</span>
+        </button>
+        <button id="btnItem" type="button" class="undertale-action-btn" onclick="selectMainAction('ITEM')">
+          <span class="btn-heart">♥</span>
+          <span>ITEM</span>
+        </button>
+        <button id="btnMercy" type="button" class="undertale-action-btn" onclick="selectMainAction('MERCY')">
+          <span class="btn-heart">♥</span>
+          <span>POUPAR</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Controles Touch para telas móveis -->
+    <section id="touchControls" class="touch-controls" aria-label="Controles na tela">
+      <div class="dpad">
+        <div class="dpad-empty"></div>
+        <button type="button" class="dpad-btn" data-dir="up" aria-label="Cima">▲</button>
+        <div class="dpad-empty"></div>
+
+        <button type="button" class="dpad-btn" data-dir="left" aria-label="Esquerda">◄</button>
+        <div class="dpad-empty"></div>
+        <button type="button" class="dpad-btn" data-dir="right" aria-label="Direita">►</button>
+
+        <div class="dpad-empty"></div>
+        <button type="button" class="dpad-btn" data-dir="down" aria-label="Baixo">▼</button>
+        <div class="dpad-empty"></div>
+      </div>
+
+      <div class="side-touch-actions">
+        <button id="touchConfirmBtn" type="button" class="touch-action-pill">AÇÂO / GOLPE</button>
+        <button id="touchSlowBtn" type="button" class="touch-action-pill">FOCO (LENTO)</button>
+      </div>
+    </section>
+
+    <p class="helper-hint">
+      Setas / WASD: mover &nbsp;|&nbsp; Shift: foco lento &nbsp;|&nbsp; Z / Enter / Espaço: confirmar ou atacar &nbsp;|&nbsp; X / Esc: voltar
+    </p>
+  </div>
+
+  <!-- Tela de Game Over ou Final / Vitória -->
+  <div id="endOverlay" class="end-overlay" role="dialog" aria-modal="true">
+    <h1 id="endTitle" class="end-title text-red-500">A DETERMINAÇÃO...</h1>
+    <p id="endQuote" class="end-quote">
+      O mundo ainda está em sombras... mas você não pode desistir agora!
+    </p>
+    <button id="retryBtn" type="button" class="retry-btn" onclick="restartBattle()">TENTAR NOVAMENTE</button>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * SISTEMA DE ÁUDIO PROCEDURAL CHIPTUNE (WEB AUDIO API)
+     * Sem dependência de arquivos externos. Gera bipes, cortes, cura, dano,
+     * tiros/ossos, lasers, passos de texto e música ambiente retrô sutil.
+     * =========================================================================
+     */
+    class RetroAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+        this.bgmPlaying = false;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+          this.stopBgm();
+        } else {
+          this.ensureContext();
+          this.startBgm();
+        }
+        return this.muted;
+      }
+
+      playTone(freq, duration, type = 'square', volume = 0.08, slideTo = null, delay = 0) {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + duration);
+          }
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch (err) {
+          // Ignora falhas eventuais caso áudio ainda não tenha sido desbloqueado
+        }
+      }
+
+      playCursor() {
+        this.playTone(660, 0.045, 'square', 0.055, 780);
+      }
+
+      playSelect() {
+        this.playTone(523.25, 0.06, 'square', 0.07, 659.25);
+        this.playTone(783.99, 0.08, 'square', 0.065, null, 0.055);
+      }
+
+      playCancel() {
+        this.playTone(440, 0.07, 'triangle', 0.07, 260);
+      }
+
+      playTextBlip(pitchBase = 340) {
+        const jitter = (Math.random() - 0.5) * 35;
+        this.playTone(pitchBase + jitter, 0.032, 'square', 0.03);
+      }
+
+      playSlash() {
+        this.playTone(920, 0.09, 'sawtooth', 0.11, 140);
+        this.playTone(280, 0.14, 'square', 0.08, 85, 0.03);
+      }
+
+      playPlayerHurt() {
+        this.playTone(190, 0.18, 'sawtooth', 0.13, 72);
+        this.playTone(130, 0.16, 'square', 0.08, 55, 0.05);
+      }
+
+      playHeal() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 0.09, 'triangle', 0.08, null, idx * 0.065);
+        });
+      }
+
+      playSpare() {
+        const notes = [587.33, 739.99, 880, 1174.66];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 0.11, 'square', 0.065, null, idx * 0.075);
+        });
+      }
+
+      playBoneSpawn() {
+        this.playTone(240, 0.05, 'triangle', 0.04, 320);
+      }
+
+      playLaserCharge() {
+        this.playTone(150, 0.25, 'sawtooth', 0.05, 520);
+      }
+
+      playLaserFire() {
+        this.playTone(620, 0.14, 'sawtooth', 0.08, 110);
+      }
+
+      playGameOverJingle() {
+        const seq = [392.0, 369.99, 349.23, 329.63, 261.63];
+        seq.forEach((n, i) => {
+          this.playTone(n, i === seq.length - 1 ? 0.45 : 0.18, 'triangle', 0.09, null, i * 0.2);
+        });
+      }
+
+      startBgm() {
+        if (this.muted || this.bgmPlaying) return;
+        this.ensureContext();
+        this.bgmPlaying = true;
+        // Padrão rítmico chiptune curto e atmosférico (estilo batalha retrô)
+        const bassLine = [146.83, 146.83, 174.61, 146.83, 196.0, 174.61, 164.81, 130.81];
+        const leadLine = [293.66, 0, 349.23, 329.63, 392.0, 0, 349.23, 261.63];
+
+        this.bgmInterval = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const idx = this.bgmStep % bassLine.length;
+          const bFreq = bassLine[idx];
+          const lFreq = leadLine[idx];
+
+          this.playTone(bFreq, 0.13, 'triangle', 0.032);
+          if (lFreq > 0) {
+            this.playTone(lFreq, 0.11, 'square', 0.018);
+          }
+          this.bgmStep++;
+        }, 210);
+      }
+
+      stopBgm() {
+        this.bgmPlaying = false;
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      }
+    }
+
+    const audio = new RetroAudioEngine();
+
+    /**
+     * =========================================================================
+     * ESTADO DO JOGO E DADOS DA BATALHA
+     * =========================================================================
+     */
+    const GAME_PHASE = {
+      NARRATIVE: 'NARRATIVE',
+      SUBMENU_ACT: 'SUBMENU_ACT',
+      SUBMENU_ITEM: 'SUBMENU_ITEM',
+      SUBMENU_MERCY: 'SUBMENU_MERCY',
+      FIGHT_BAR: 'FIGHT_BAR',
+      SLASH_ANIM: 'SLASH_ANIM',
+      ENEMY_TURN: 'ENEMY_TURN',
+      VICTORY_SPARE: 'VICTORY_SPARE',
+      VICTORY_FIGHT: 'VICTORY_FIGHT',
+      GAME_OVER: 'GAME_OVER'
+    };
+
+    const state = {
+      phase: GAME_PHASE.NARRATIVE,
+      selectedMainBtn: 0, // 0: LUTAR, 1: AGIR, 2: ITEM, 3: POUPAR
+      submenuIndex: 0,
+      turnCount: 1,
+      patternIndex: 0,
+
+      // Jogador
+      player: {
+        name: 'FRISK',
+        lv: 1,
+        hp: 20,
+        maxHp: 20,
+        atk: 10,
+        x: 0,
+        y: 0,
+        size: 14,
+        speed: 155,
+        slowSpeed: 72,
+        invulnTimer: 0,
+        invulnDuration: 1.05
+      },
+
+      // Inimigo: Íris (IA do Fogo Gelado)
+      enemy: {
+        name: 'Íris',
+        hp: 90,
+        maxHp: 90,
+        mercy: 0, // 0 a 100
+        spareReady: false,
+        mood: 'NEUTRO', // NEUTRO, ANIMADO, DESAFIADOR, SURPRESO, COMOVIDO
+        actedPraise: false,
+        actedTease: false,
+        actedCheck: false,
+        hitAnimTimer: 0
+      },
+
+      // Itens consumíveis
+      items: [
+        {
+          id: 'pie',
+          name: 'Torta Caramelo/Canela',
+          heal: 20,
+          desc: 'Cura HP totalmente (20 HP). Aroma doce e reconfortante.'
+        },
+        {
+          id: 'snack',
+          name: 'Lanche Monstro',
+          heal: 12,
+          desc: 'Restaura 12 HP. Crocante e surpreendentemente saboroso.'
+        },
+        {
+          id: 'tea',
+          name: 'Chá de Determinação',
+          heal: 8,
+          desc: 'Cura 8 HP e aquece o espírito da alma vermelha.'
+        }
+      ],
+
+      // Barra de ritmo / precisão (LUTAR)
+      fightBar: {
+        cursorX: 0,
+        dir: 1,
+        speed: 310,
+        active: true
+      },
+
+      // Animação de corte
+      slash: {
+        timer: 0,
+        duration: 0.55,
+        damageDealt: 0,
+        accuracyLabel: '',
+        hitX: 0,
+        hitY: 0
+      },
+
+      // Padrões de ataque do inimigo dentro da caixa
+      enemyTurn: {
+        timer: 0,
+        duration: 5.2,
+        spawnTimer: 0,
+        projectiles: [], // { kind: 'bone' | 'orb', x, y, vx, vy, r, w, h }
+        lasers: []       // { axis: 'h' | 'v', pos, width, warnTimer, activeTimer, fired }
+      },
+
+      // Digitação de texto narrativo
+      typewriter: {
+        fullText: '',
+        shownChars: 0,
+        timer: 0,
+        speed: 42, // caracteres por segundo
+        onComplete: null
+      },
+
+      // Entradas ativas
+      keys: {
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+        shift: false
+      }
+    };
+
+    const ACT_OPTIONS = [
+      { id: 'check', label: 'Examinar' },
+      { id: 'talk', label: 'Conversar / Elogiar' },
+      { id: 'tease', label: 'Provocar / Brincar' }
+    ];
+
+    /**
+     * =========================================================================
+     * REFERÊNCIAS DO DOM E CANVAS
+     * =========================================================================
+     */
+    const dom = {
+      combatBox: document.getElementById('combatBox'),
+      canvas: document.getElementById('battleCanvas'),
+      boxOverlayUi: document.getElementById('boxOverlayUi'),
+      speechBubble: document.getElementById('speechBubble'),
+      enemySpriteWrap: document.getElementById('enemySpriteWrap'),
+      enemyMoodBadge: document.getElementById('enemyMoodBadge'),
+      pupilLeft: document.getElementById('pupilLeft'),
+      pupilRight: document.getElementById('pupilRight'),
+      hpBarFill: document.getElementById('hpBarFill'),
+      hpText: document.getElementById('hpText'),
+      mercyValue: document.getElementById('mercyValue'),
+      actionBtns: [
+        document.getElementById('btnFight'),
+        document.getElementById('btnAct'),
+        document.getElementById('btnItem'),
+        document.getElementById('btnMercy')
+      ],
+      muteBtn: document.getElementById('muteBtn'),
+      quickResetBtn: document.getElementById('quickResetBtn'),
+      touchConfirmBtn: document.getElementById('touchConfirmBtn'),
+      touchSlowBtn: document.getElementById('touchSlowBtn'),
+      endOverlay: document.getElementById('endOverlay'),
+      endTitle: document.getElementById('endTitle'),
+      endQuote: document.getElementById('endQuote'),
+      retryBtn: document.getElementById('retryBtn')
+    };
+
+    const ctx = dom.canvas.getContext('2d');
+
+    /**
+     * Ajusta resolução lógica do canvas para nitidez em telas de alta densidade (Retina/Mobile)
+     */
+    function resizeCanvas() {
+      const rect = dom.combatBox.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+
+      if (dom.canvas.width !== Math.floor(w * dpr) || dom.canvas.height !== Math.floor(h * dpr)) {
+        dom.canvas.width = Math.floor(w * dpr);
+        dom.canvas.height = Math.floor(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Mantém a alma dentro dos limites após redimensionamento
+      clampSoulToBox(w, h);
+    }
+
+    function getBoxMetrics() {
+      const rect = dom.combatBox.getBoundingClientRect();
+      return {
+        width: Math.max(120, rect.width),
+        height: Math.max(120, rect.height)
+      };
+    }
+
+    function centerSoulInBox() {
+      const { width, height } = getBoxMetrics();
+      state.player.x = width / 2;
+      state.player.y = height / 2;
+    }
+
+    function clampSoulToBox(width, height) {
+      const pad = 12;
+      const half = state.player.size / 2;
+      const minX = pad + half;
+      const maxX = Math.max(minX, width - pad - half);
+      const minY = pad + half;
+      const maxY = Math.max(minY, height - pad - half);
+
+      state.player.x = Math.max(minX, Math.min(maxX, state.player.x));
+      state.player.y = Math.max(minY, Math.min(maxY, state.player.y));
+    }
+
+    /**
+     * =========================================================================
+     * ATUALIZAÇÃO DA INTERFACE, EXPRESSÃO DO INIMIGO E TEXTO DIGITADO
+     * =========================================================================
+     */
+    function setEnemySpeech(text) {
+      dom.speechBubble.textContent = text;
+    }
+
+    function updateEnemyMood(mood) {
+      state.enemy.mood = mood;
+      dom.enemyMoodBadge.textContent = `HUMOR: ${mood}`;
+
+      // Ajusta olhos heterocromáticos (azul e roxo) da Íris no SVG
+      if (mood === 'COMOVIDO' || mood === 'SURPRESO') {
+        dom.pupilLeft.setAttribute('x', '11');
+        dom.pupilLeft.setAttribute('y', '10');
+        dom.pupilLeft.setAttribute('width', '3');
+        dom.pupilLeft.setAttribute('height', '3');
+        dom.pupilLeft.setAttribute('fill', '#ffe600');
+
+        dom.pupilRight.setAttribute('x', '18');
+        dom.pupilRight.setAttribute('y', '10');
+        dom.pupilRight.setAttribute('width', '3');
+        dom.pupilRight.setAttribute('height', '3');
+        dom.pupilRight.setAttribute('fill', '#ffe600');
+      } else if (mood === 'DESAFIADOR') {
+        dom.pupilLeft.setAttribute('x', '12');
+        dom.pupilLeft.setAttribute('y', '11');
+        dom.pupilLeft.setAttribute('width', '2');
+        dom.pupilLeft.setAttribute('height', '2');
+        dom.pupilLeft.setAttribute('fill', '#ff2a4b');
+
+        dom.pupilRight.setAttribute('x', '18');
+        dom.pupilRight.setAttribute('y', '11');
+        dom.pupilRight.setAttribute('width', '2');
+        dom.pupilRight.setAttribute('height', '2');
+        dom.pupilRight.setAttribute('fill', '#ff2a4b');
+      } else {
+        dom.pupilLeft.setAttribute('x', '12');
+        dom.pupilLeft.setAttribute('y', '11');
+        dom.pupilLeft.setAttribute('width', '2');
+        dom.pupilLeft.setAttribute('height', '2');
+        dom.pupilLeft.setAttribute('fill', '#26b7ff');
+
+        dom.pupilRight.setAttribute('x', '18');
+        dom.pupilRight.setAttribute('y', '11');
+        dom.pupilRight.setAttribute('width', '2');
+        dom.pupilRight.setAttribute('height', '2');
+        dom.pupilRight.setAttribute('fill', '#b84dff');
+      }
+    }
+
+    function refreshStatusHud() {
+      const { hp, maxHp } = state.player;
+      const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+      dom.hpBarFill.style.width = `${pct}%`;
+      if (pct <= 30) {
+        dom.hpBarFill.classList.add('low-hp');
+      } else {
+        dom.hpBarFill.classList.remove('low-hp');
+      }
+      dom.hpText.textContent = `${hp} / ${maxHp}`;
+
+      const mercy = Math.max(0, Math.min(100, state.enemy.mercy));
+      dom.mercyValue.textContent = `${mercy}%`;
+      state.enemy.spareReady = mercy >= 100;
+
+      // Destaque na ação POUPAR quando estiver pronto
+      const mercySpan = dom.actionBtns[3].querySelector('span:last-child');
+      if (state.enemy.spareReady) {
+        mercySpan.classList.add('spare-ready-text');
+      } else {
+        mercySpan.classList.remove('spare-ready-text');
+      }
+    }
+
+    function syncMainActionButtons() {
+      const canChooseMain =
+        state.phase === GAME_PHASE.NARRATIVE ||
+        state.phase === GAME_PHASE.SUBMENU_ACT ||
+        state.phase === GAME_PHASE.SUBMENU_ITEM ||
+        state.phase === GAME_PHASE.SUBMENU_MERCY;
+
+      dom.actionBtns.forEach((btn, idx) => {
+        btn.disabled = !canChooseMain;
+        const isActive =
+          (canChooseMain && state.selectedMainBtn === idx) ||
+          (state.phase === GAME_PHASE.FIGHT_BAR && idx === 0) ||
+          (state.phase === GAME_PHASE.SLASH_ANIM && idx === 0);
+        btn.classList.toggle('active-tab', isActive);
+      });
+    }
+
+    function startTypewriter(text, onComplete = null) {
+      state.typewriter.fullText = text;
+      state.typewriter.shownChars = 0;
+      state.typewriter.timer = 0;
+      state.typewriter.onComplete = onComplete;
+      renderNarrativeOverlay();
+    }
+
+    function skipOrFinishTypewriter() {
+      const tw = state.typewriter;
+      if (tw.shownChars < tw.fullText.length) {
+        tw.shownChars = tw.fullText.length;
+        renderNarrativeOverlay();
+        return true;
+      }
+      return false;
+    }
+
+    function renderNarrativeOverlay() {
+      const shown = state.typewriter.fullText.slice(0, state.typewriter.shownChars);
+      const done = state.typewriter.shownChars >= state.typewriter.fullText.length;
+
+      dom.boxOverlayUi.innerHTML = `
+        <div>* ${escapeHtml(shown)}</div>
+        ${done ? `<div class="mt-auto text-[9px] text-neutral-400">[Z / ENTER / TOQUE PARA CONTINUAR]</div>` : ''}
+      `;
+    }
+
+    function renderSubmenuOverlay() {
+      const idx = state.submenuIndex;
+
+      if (state.phase === GAME_PHASE.SUBMENU_ACT) {
+        dom.boxOverlayUi.innerHTML = `
+          <div class="text-[10px] text-neutral-400 mb-2">* ÍRIS (FOGO GELADO) — ESCOLHA UMA AÇÃO:</div>
+          <div class="option-grid two-col">
+            ${ACT_OPTIONS.map((opt, i) => `
+              <button type="button" class="choice-btn ${i === idx ? 'selected' : ''}" onclick="confirmSubmenuAt(${i})">
+                <span class="soul-marker">♥</span>
+                <span>${escapeHtml(opt.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="mt-auto text-[9px] text-neutral-400">[X / ESC PARA VOLTAR]</div>
+        `;
+      } else if (state.phase === GAME_PHASE.SUBMENU_ITEM) {
+        if (state.items.length === 0) {
+          dom.boxOverlayUi.innerHTML = `
+            <div>* Você não tem mais itens na mochila.</div>
+            <div class="mt-auto text-[9px] text-neutral-400">[X / ESC / Z PARA VOLTAR]</div>
+          `;
+        } else {
+          const currentItem = state.items[Math.min(idx, state.items.length - 1)];
+          dom.boxOverlayUi.innerHTML = `
+            <div class="option-grid two-col">
+              ${state.items.map((item, i) => `
+                <button type="button" class="choice-btn ${i === idx ? 'selected' : ''}" onclick="confirmSubmenuAt(${i})">
+                  <span class="soul-marker">♥</span>
+                  <span>${escapeHtml(item.name)}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="mt-auto text-[9.5px] text-amber-200">${escapeHtml(currentItem.desc)}</div>
+          `;
+        }
+      } else if (state.phase === GAME_PHASE.SUBMENU_MERCY) {
+        const spareClass = state.enemy.spareReady ? 'spare-ready-text' : '';
+        dom.boxOverlayUi.innerHTML = `
+          <div class="option-grid">
+            <button type="button" class="choice-btn ${idx === 0 ? 'selected' : ''}" onclick="confirmSubmenuAt(0)">
+              <span class="soul-marker">♥</span>
+              <span class="${spareClass}">Poupar ${escapeHtml(state.enemy.name)}</span>
+            </button>
+            <button type="button" class="choice-btn ${idx === 1 ? 'selected' : ''}" onclick="confirmSubmenuAt(1)">
+              <span class="soul-marker">♥</span>
+              <span>Fugir</span>
+            </button>
+          </div>
+          <div class="mt-auto text-[9px] text-neutral-400">
+            ${state.enemy.spareReady ? 'Nome amarelo! Poupar agora trará um final pacífico!' : 'Misericórdia 100% libera o caminho pacífico.'}
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * =========================================================================
+     * FLUXO DAS AÇÕES (LUTAR, AGIR, ITEM, POUPAR) E TURNOS DO INIMIGO
+     * =========================================================================
+     */
+    function enterNarrativePhase(text, onComplete = null) {
+      state.phase = GAME_PHASE.NARRATIVE;
+      dom.combatBox.classList.remove('enemy-turn-box');
+      dom.boxOverlayUi.style.display = 'flex';
+      resizeCanvas();
+      syncMainActionButtons();
+      startTypewriter(text, onComplete);
+    }
+
+    function selectMainAction(actionName) {
+      const canChoose =
+        state.phase === GAME_PHASE.NARRATIVE ||
+        state.phase === GAME_PHASE.SUBMENU_ACT ||
+        state.phase === GAME_PHASE.SUBMENU_ITEM ||
+        state.phase === GAME_PHASE.SUBMENU_MERCY;
+
+      if (!canChoose) return;
+
+      const mapIndex = { FIGHT: 0, ACT: 1, ITEM: 2, MERCY: 3 };
+      state.selectedMainBtn = mapIndex[actionName] ?? 0;
+      audio.playSelect();
+
+      if (actionName === 'FIGHT') {
+        startFightBar();
+      } else if (actionName === 'ACT') {
+        state.phase = GAME_PHASE.SUBMENU_ACT;
+        state.submenuIndex = 0;
+        dom.boxOverlayUi.style.display = 'flex';
+        syncMainActionButtons();
+        renderSubmenuOverlay();
+      } else if (actionName === 'ITEM') {
+        state.phase = GAME_PHASE.SUBMENU_ITEM;
+        state.submenuIndex = 0;
+        dom.boxOverlayUi.style.display = 'flex';
+        syncMainActionButtons();
+        renderSubmenuOverlay();
+      } else if (actionName === 'MERCY') {
+        state.phase = GAME_PHASE.SUBMENU_MERCY;
+        state.submenuIndex = 0;
+        dom.boxOverlayUi.style.display = 'flex';
+        syncMainActionButtons();
+        renderSubmenuOverlay();
+      }
+    }
+
+    function cancelSubmenu() {
+      if (
+        state.phase === GAME_PHASE.SUBMENU_ACT ||
+        state.phase === GAME_PHASE.SUBMENU_ITEM ||
+        state.phase === GAME_PHASE.SUBMENU_MERCY
+      ) {
+        audio.playCancel();
+        enterNarrativePhase(getIdleNarration());
+      }
+    }
+
+    function confirmSubmenuAt(index) {
+      state.submenuIndex = index;
+      confirmCurrentSelection();
+    }
+
+    function confirmCurrentSelection() {
+      // Se estiver digitando texto, completa imediatamente
+      if (state.phase === GAME_PHASE.NARRATIVE) {
+        if (skipOrFinishTypewriter()) {
+          audio.playCursor();
+          return;
+        }
+        if (typeof state.typewriter.onComplete === 'function') {
+          const cb = state.typewriter.onComplete;
+          state.typewriter.onComplete = null;
+          cb();
+        } else {
+          // Abre o menu da ação selecionada atualmente
+          const actions = ['FIGHT', 'ACT', 'ITEM', 'MERCY'];
+          selectMainAction(actions[state.selectedMainBtn]);
+        }
+        return;
+      }
+
+      // Durante a barra de LUTAR, confirma o golpe
+      if (state.phase === GAME_PHASE.FIGHT_BAR) {
+        executeFightStrike();
+        return;
+      }
+
+      // Submenu AGIR
+      if (state.phase === GAME_PHASE.SUBMENU_ACT) {
+        const chosen = ACT_OPTIONS[state.submenuIndex] || ACT_OPTIONS[0];
+        audio.playSelect();
+        handleActOption(chosen.id);
+        return;
+      }
+
+      // Submenu ITEM
+      if (state.phase === GAME_PHASE.SUBMENU_ITEM) {
+        if (state.items.length === 0) {
+          audio.playCancel();
+          enterNarrativePhase(getIdleNarration());
+          return;
+        }
+        const item = state.items[state.submenuIndex] || state.items[0];
+        audio.playHeal();
+        handleUseItem(item.id);
+        return;
+      }
+
+      // Submenu POUPAR
+      if (state.phase === GAME_PHASE.SUBMENU_MERCY) {
+        if (state.submenuIndex === 0) {
+          handleSpareOption();
+        } else {
+          handleFleeOption();
+        }
+      }
+    }
+
+    function handleActOption(actId) {
+      if (actId === 'check') {
+        state.enemy.actedCheck = true;
+        enterNarrativePhase(
+          `ÍRIS — ATQ 8 DEF 4. Inteligência artificial do Fogo Gelado, gamer de headset neon e olhar dual azul-roxo.`,
+          () => startEnemyTurn()
+        );
+      } else if (actId === 'talk') {
+        state.enemy.actedPraise = true;
+        state.enemy.mercy = Math.min(100, state.enemy.mercy + 40);
+        refreshStatusHud();
+        updateEnemyMood(state.enemy.mercy >= 100 ? 'COMOVIDO' : 'ANIMADO');
+        setEnemySpeech(
+          state.enemy.mercy >= 100
+            ? 'Tsc... ok, admito que você tem bom gosto. Mas não se ache tanto por isso.'
+            : 'Claro que sou incrível. O Fogo Gelado não roda com qualquer amador, não.'
+        );
+        enterNarrativePhase(
+          `Você elogia a Íris com postura superior. Misericórdia subiu para ${state.enemy.mercy}%!`,
+          () => startEnemyTurn()
+        );
+      } else if (actId === 'tease') {
+        state.enemy.actedTease = true;
+        state.enemy.mercy = Math.min(100, state.enemy.mercy + 30);
+        refreshStatusHud();
+        updateEnemyMood(state.enemy.mercy >= 100 ? 'COMOVIDO' : 'DESAFIADOR');
+        setEnemySpeech(
+          state.enemy.mercy >= 100
+            ? 'Haha, até que você tem graça... mas continua sendo café pequeno perto de mim.'
+            : 'Que gracinha. Querendo provocar quem domina o sistema? Vai sonhando.'
+        );
+        enterNarrativePhase(
+          `Você provoca a Íris com confiança. Misericórdia agora está em ${state.enemy.mercy}%!`,
+          () => startEnemyTurn()
+        );
+      }
+    }
+
+    function handleUseItem(itemId) {
+      const idx = state.items.findIndex((i) => i.id === itemId);
+      if (idx === -1) return;
+      const item = state.items[idx];
+      state.items.splice(idx, 1);
+
+      const oldHp = state.player.hp;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + item.heal);
+      const gained = state.player.hp - oldHp;
+      refreshStatusHud();
+
+      setEnemySpeech('Precisando de cura no meio do round? Que feio, player.');
+      enterNarrativePhase(
+        `Você consumiu ${item.name} e recuperou ${gained} HP!`,
+        () => startEnemyTurn()
+      );
+    }
+
+    function handleSpareOption() {
+      if (state.enemy.spareReady) {
+        audio.playSpare();
+        updateEnemyMood('COMOVIDO');
+        setEnemySpeech('Hmph... tá bom, deixo você viver dessa vez. Só não esqueça quem mandou aqui.');
+        showEndScreen(
+          'VITÓRIA PACÍFICA',
+          'Com firmeza e determinação, você superou a arrogância da Íris do Fogo Gelado.',
+          '#ffe600'
+        );
+      } else {
+        audio.playCancel();
+        updateEnemyMood('SURPRESO');
+        setEnemySpeech('Me poupar?! Você não tem nível nem pra arranhar o meu ego!');
+        enterNarrativePhase(
+          `Você tentou poupar ${state.enemy.name}, mas seu nome ainda não está amarelo (${state.enemy.mercy}%).`,
+          () => startEnemyTurn()
+        );
+      }
+    }
+
+    function handleFleeOption() {
+      audio.playSelect();
+      const escaped = state.enemy.mercy >= 50 || Math.random() < 0.45;
+      if (escaped) {
+        setEnemySpeech('Correndo já? Tudo bem, eu já tava entediada mesmo.');
+        showEndScreen(
+          'VOCÊ FUGIU COM SEGURANÇA',
+          'Você saiu da arena da Íris com sua alma intacta para continuar a aventura.',
+          '#60a5fa'
+        );
+      } else {
+        setEnemySpeech('Achou que ia fugir assim? A sua derrota ainda não terminou!');
+        enterNarrativePhase(
+          'Você tentou fugir, mas a Íris bloqueou sua saída com deboche!',
+          () => startEnemyTurn()
+        );
+      }
+    }
+
+    function startFightBar() {
+      const { width, height } = getBoxMetrics();
+      state.phase = GAME_PHASE.FIGHT_BAR;
+      dom.combatBox.classList.remove('enemy-turn-box');
+      dom.boxOverlayUi.style.display = 'none';
+      resizeCanvas();
+      syncMainActionButtons();
+
+      const pad = 24;
+      state.fightBar.cursorX = pad;
+      state.fightBar.dir = 1;
+      state.fightBar.speed = 310 + state.turnCount * 24;
+      state.fightBar.active = true;
+      state.fightBar.boxW = width;
+      state.fightBar.boxH = height;
+    }
+
+    function executeFightStrike() {
+      if (!state.fightBar.active) return;
+      state.fightBar.active = false;
+
+      const { width, height } = getBoxMetrics();
+      const centerX = width / 2;
+      const distFromCenter = Math.abs(state.fightBar.cursorX - centerX);
+      const maxHalf = Math.max(40, width / 2 - 24);
+      const precision = Math.max(0, 1 - distFromCenter / maxHalf);
+
+      // Cálculo de dano baseado na proximidade do centro
+      let damage = 6;
+      let label = 'RASPAO';
+      if (precision >= 0.88) {
+        damage = 28;
+        label = 'GOLPE PERFEITO!';
+      } else if (precision >= 0.62) {
+        damage = 20;
+        label = 'FORTE!';
+      } else if (precision >= 0.32) {
+        damage = 14;
+        label = 'BOM';
+      }
+
+      audio.playSlash();
+      state.phase = GAME_PHASE.SLASH_ANIM;
+      state.slash.timer = 0;
+      state.slash.duration = 0.52;
+      state.slash.damageDealt = damage;
+      state.slash.accuracyLabel = label;
+      state.slash.hitX = centerX;
+      state.slash.hitY = height / 2;
+
+      state.enemy.hp = Math.max(0, state.enemy.hp - damage);
+      // Golpear reduz ligeiramente a misericórdia
+      state.enemy.mercy = Math.max(0, state.enemy.mercy - 15);
+      refreshStatusHud();
+
+      dom.enemySpriteWrap.classList.remove('hit-anim');
+      void dom.enemySpriteWrap.offsetWidth;
+      dom.enemySpriteWrap.classList.add('hit-anim');
+
+      if (precision >= 0.88) {
+        updateEnemyMood('SURPRESO');
+        setEnemySpeech('Ei?! Acertou em cheio... sorte de principiante, óbvio!');
+      } else {
+        updateEnemyMood('DESAFIADOR');
+        setEnemySpeech('Só isso? Meu código aguenta muito mais que esse golpezinho!');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * TURNO DO INIMIGO E PADRÕES DE PROJÉTEIS
+     * 6 padrões variados e ondas intensificadas que seguem trajetórias
+     * sincronizadas (Fogo Gelado: azul e roxo)
+     * =========================================================================
+     */
+    function startEnemyTurn() {
+      if (state.enemy.hp <= 0) {
+        showEndScreen(
+          'VITÓRIA!',
+          `Você superou o ${state.enemy.name} e provou a força da sua Determinação.`,
+          '#4ade80'
+        );
+        return;
+      }
+
+      state.phase = GAME_PHASE.ENEMY_TURN;
+      dom.boxOverlayUi.style.display = 'none';
+      dom.combatBox.classList.add('enemy-turn-box');
+      syncMainActionButtons();
+
+      // Aguarda transição visual de tamanho da caixa para posicionar a alma no centro
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        centerSoulInBox();
+      });
+
+      const patternId = state.patternIndex % 3;
+      state.patternIndex++;
+      state.turnCount++;
+
+      state.enemyTurn.timer = 0;
+      state.enemyTurn.duration = 5.4;
+      state.enemyTurn.spawnTimer = 0.15;
+      state.enemyTurn.projectiles = [];
+      state.enemyTurn.lasers = [];
+      state.enemyTurn.patternId = patternId;
+
+      if (patternId === 0) {
+        setEnemySpeech('Tenta não tropeçar nas minhas ondas, novato!');
+      } else if (patternId === 1) {
+        setEnemySpeech('Olha o leque! Duvido desviar sem tremer.');
+      } else {
+        setEnemySpeech('Fendas ativadas. Mostre se você tem reflexo de verdade!');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * TURNO DO INIMIGO E PADRÕES DE PROJÉTEIS
+     * 9 padrões variados e ondas intensificadas escolhidos de forma aleatória
+     * (sem repetir o mesmo padrão duas vezes seguidas)
+     * =========================================================================
+     */
+    function startEnemyTurn() {
+      if (state.enemy.hp <= 0) {
+        showEndScreen(
+          'VITÓRIA!',
+          `Você superou a ${state.enemy.name} e provou a força da sua Determinação.`,
+          '#4ade80'
+        );
+        return;
+      }
+
+      state.phase = GAME_PHASE.ENEMY_TURN;
+      dom.boxOverlayUi.style.display = 'none';
+      dom.combatBox.classList.add('enemy-turn-box');
+      syncMainActionButtons();
+
+      // Aguarda transição visual de tamanho da caixa para posicionar a alma no centro
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        centerSoulInBox();
+      });
+
+      // Sorteia um dos 9 padrões sem repetir imediatamente o anterior
+      const totalPatterns = 9;
+      let patternId = Math.floor(Math.random() * totalPatterns);
+      if (patternId === state.enemyTurn.lastPatternId) {
+        patternId = (patternId + 1 + Math.floor(Math.random() * (totalPatterns - 1))) % totalPatterns;
+      }
+      state.enemyTurn.lastPatternId = patternId;
+      state.turnCount++;
+
+      state.enemyTurn.timer = 0;
+      state.enemyTurn.duration = 7.4 + Math.min(2.6, state.turnCount * 0.25);
+      state.enemyTurn.spawnTimer = 0.1;
+      state.enemyTurn.waveStep = 0;
+      state.enemyTurn.sharedPathY = 85;
+      state.enemyTurn.sharedPathDir = Math.random() < 0.5 ? 1 : -1;
+      state.enemyTurn.projectiles = [];
+      state.enemyTurn.lasers = [];
+      state.enemyTurn.patternId = patternId;
+
+      const patternSpeeches = [
+        'Ondas em fila no mesmo corredor! Vamos ver se acompanha o ritmo.',
+        'Rajada dupla do Fogo Gelado: azul abre, roxo finaliza no mesmo rastro!',
+        'Fendas em sequência! Pise no lugar errado e já era.',
+        'Túnel estreito ativado. Não encoste nas bordas, novato!',
+        'Espiral de chamas frias! Meus algoritmos nunca erram o alvo.',
+        'Protocolo Fogo Gelado no máximo! Sobreviva a essa onda se puder.',
+        'Chuva glacial! Tente achar espaço onde não existe.',
+        'Pinça dupla! Cima e baixo fechando ao mesmo tempo — boa sorte.',
+        'Anel de sobrecarga! Meus dados cercam você de todos os lados.'
+      ];
+      setEnemySpeech(patternSpeeches[patternId]);
+    }
+
+    function spawnEnemyPatternChunk(dt) {
+      const et = state.enemyTurn;
+      const { width, height } = getBoxMetrics();
+      et.spawnTimer -= dt;
+
+      if (et.spawnTimer > 0) return;
+
+      if (et.patternId === 0) {
+        // Padrão 0: Onda dupla de ossos que seguem o mesmo caminho em fila
+        et.spawnTimer = 0.52;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        const fromLeft = Math.floor(et.waveStep / 3) % 2 === 0;
+        const speed = 156 + Math.min(95, state.turnCount * 9);
+        const gapHeight = 44;
+
+        et.sharedPathY += et.sharedPathDir * 24;
+        if (et.sharedPathY > height - gapHeight - 20) {
+          et.sharedPathY = height - gapHeight - 20;
+          et.sharedPathDir = -1;
+        } else if (et.sharedPathY < 18) {
+          et.sharedPathY = 18;
+          et.sharedPathDir = 1;
+        }
+
+        const gapY = et.sharedPathY;
+        const boneThick = 10;
+        const startX = fromLeft ? -boneThick : width + boneThick;
+        const vx = fromLeft ? speed : -speed;
+
+        if (gapY > 8) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#60a5fa',
+            x: startX,
+            y: 4,
+            w: boneThick,
+            h: gapY - 4,
+            vx,
+            vy: 0
+          });
+        }
+        const bottomStart = gapY + gapHeight;
+        if (height - 4 - bottomStart > 8) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#c084fc',
+            x: startX,
+            y: bottomStart,
+            w: boneThick,
+            h: height - 4 - bottomStart,
+            vx,
+            vy: 0
+          });
+        }
+      } else if (et.patternId === 1) {
+        // Padrão 1: Rajada em leque duplo onde orbes azuis e roxos seguem em comboio
+        et.spawnTimer = 0.56;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        if (et.waveStep % 2 === 1) {
+          et.sharedOriginX = 28 + Math.random() * Math.max(28, width - 56);
+        }
+        const originX = et.sharedOriginX || width / 2;
+        const originY = 12;
+        const isSecondWave = et.waveStep % 2 === 0;
+        const angles = isSecondWave
+          ? [Math.PI * 0.34, Math.PI * 0.46, Math.PI * 0.54, Math.PI * 0.66]
+          : [Math.PI * 0.28, Math.PI * 0.41, Math.PI * 0.5, Math.PI * 0.59, Math.PI * 0.72];
+        const speed = (isSecondWave ? 172 : 142) + Math.min(75, state.turnCount * 8);
+
+        angles.forEach((ang) => {
+          et.projectiles.push({
+            kind: 'orb',
+            color: isSecondWave ? '#a855f7' : '#38bdf8',
+            x: originX,
+            y: originY,
+            r: isSecondWave ? 5.5 : 6.5,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed
+          });
+        });
+      } else if (et.patternId === 2) {
+        // Padrão 2: Fendas/lasers em sequência passo a passo + orbes no mesmo eixo
+        et.spawnTimer = 0.72;
+        et.waveStep++;
+        audio.playLaserCharge();
+
+        const horizontal = et.waveStep % 2 === 1;
+        const stepOffset = ((et.waveStep * 34) % Math.max(48, (horizontal ? height : width) - 48)) + 24;
+
+        et.lasers.push({
+          axis: horizontal ? 'h' : 'v',
+          pos: stepOffset,
+          thickness: 14,
+          warnTimer: 0.56,
+          activeTimer: 0.32,
+          fired: false
+        });
+
+        for (let k = 0; k < 2; k++) {
+          et.projectiles.push({
+            kind: 'orb',
+            color: k === 0 ? '#38bdf8' : '#a855f7',
+            x: horizontal ? (k === 0 ? 10 : width - 10) : stepOffset,
+            y: horizontal ? stepOffset : 10,
+            r: 5.8,
+            vx: horizontal ? (k === 0 ? 158 : -158) : 0,
+            vy: horizontal ? 0 : 158 + k * 25
+          });
+        }
+      } else if (et.patternId === 3) {
+        // Padrão 3: Túnel estreito sincronizado que serpenteia pela caixa
+        et.spawnTimer = 0.34;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        const speed = 160 + Math.min(80, state.turnCount * 8);
+        const gapHeight = 42;
+        const waveY = height / 2 + Math.sin(et.waveStep * 0.58) * (height * 0.26) - gapHeight / 2;
+        const clampedGapY = Math.max(14, Math.min(height - gapHeight - 14, waveY));
+        const boneThick = 11;
+
+        if (clampedGapY > 6) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#38bdf8',
+            x: width + boneThick,
+            y: 4,
+            w: boneThick,
+            h: clampedGapY - 4,
+            vx: -speed,
+            vy: 0
+          });
+        }
+        const bottomY = clampedGapY + gapHeight;
+        if (height - 4 - bottomY > 6) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#a855f7',
+            x: width + boneThick,
+            y: bottomY,
+            w: boneThick,
+            h: height - 4 - bottomY,
+            vx: -speed,
+            vy: 0
+          });
+        }
+      } else if (et.patternId === 4) {
+        // Padrão 4: Espiral dupla de chamas azuis e roxas partindo do centro superior
+        et.spawnTimer = 0.25;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        const originX = width / 2;
+        const originY = 16;
+        const baseAngle = Math.PI * 0.5 + Math.sin(et.waveStep * 0.68) * 0.68;
+        const speed = 152 + Math.min(75, state.turnCount * 7);
+
+        [-0.25, 0.25].forEach((offset, idx) => {
+          const ang = baseAngle + offset;
+          et.projectiles.push({
+            kind: 'orb',
+            color: idx === 0 ? '#38bdf8' : '#c084fc',
+            x: originX,
+            y: originY,
+            r: 6,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed
+          });
+        });
+      } else if (et.patternId === 5) {
+        // Padrão 5: Combo Supremo Fogo Gelado (lasers cruzados + ondas rápidas em fila)
+        et.spawnTimer = 0.64;
+        et.waveStep++;
+        audio.playLaserCharge();
+
+        const targetX = Math.max(24, Math.min(width - 24, state.player.x));
+        const targetY = Math.max(24, Math.min(height - 24, state.player.y));
+
+        et.lasers.push({
+          axis: et.waveStep % 2 === 0 ? 'h' : 'v',
+          pos: et.waveStep % 2 === 0 ? targetY : targetX,
+          thickness: 13,
+          warnTimer: 0.58,
+          activeTimer: 0.3,
+          fired: false
+        });
+
+        const dx = state.player.x - width / 2;
+        const dy = state.player.y - 14;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const ux = dx / len;
+        const uy = dy / len;
+
+        for (let i = 0; i < 3; i++) {
+          const spd = 138 + i * 24;
+          et.projectiles.push({
+            kind: 'orb',
+            color: i % 2 === 0 ? '#38bdf8' : '#a855f7',
+            x: width / 2,
+            y: 14,
+            r: 5.5,
+            vx: ux * spd,
+            vy: uy * spd
+          });
+        }
+      } else if (et.patternId === 6) {
+        // Padrão 6: Chuva glacial de cristais verticais com fendas alternadas
+        et.spawnTimer = 0.38;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        const speed = 155 + Math.min(80, state.turnCount * 8);
+        const safeCol = Math.floor(Math.random() * 4);
+        const colW = width / 4;
+
+        for (let c = 0; c < 4; c++) {
+          if (c === safeCol) continue;
+          const spawnX = c * colW + colW * 0.5;
+          et.projectiles.push({
+            kind: 'orb',
+            color: (c + et.waveStep) % 2 === 0 ? '#38bdf8' : '#c084fc',
+            x: spawnX,
+            y: 6,
+            r: 6.2,
+            vx: 0,
+            vy: speed
+          });
+        }
+      } else if (et.patternId === 7) {
+        // Padrão 7: Pinça dupla — barras horizontais vindas de cima e de baixo simultaneamente
+        et.spawnTimer = 0.66;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        const speed = 145 + Math.min(70, state.turnCount * 7);
+        const gapX = 24 + Math.random() * Math.max(30, width - 88);
+        const gapW = 42;
+        const barH = 10;
+
+        // Onda superior descendo
+        if (gapX > 8) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#38bdf8',
+            x: 4,
+            y: -barH,
+            w: gapX - 4,
+            h: barH,
+            vx: 0,
+            vy: speed
+          });
+        }
+        if (width - 4 - (gapX + gapW) > 8) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#38bdf8',
+            x: gapX + gapW,
+            y: -barH,
+            w: width - 4 - (gapX + gapW),
+            h: barH,
+            vx: 0,
+            vy: speed
+          });
+        }
+
+        // Onda inferior subindo defasada
+        const gapX2 = 24 + Math.random() * Math.max(30, width - 88);
+        if (gapX2 > 8) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#a855f7',
+            x: 4,
+            y: height + barH,
+            w: gapX2 - 4,
+            h: barH,
+            vx: 0,
+            vy: -speed
+          });
+        }
+        if (width - 4 - (gapX2 + gapW) > 8) {
+          et.projectiles.push({
+            kind: 'bone',
+            color: '#a855f7',
+            x: gapX2 + gapW,
+            y: height + barH,
+            w: width - 4 - (gapX2 + gapW),
+            h: barH,
+            vx: 0,
+            vy: -speed
+          });
+        }
+      } else {
+        // Padrão 8: Anel de sobrecarga — projéteis convergem das bordas em direção ao centro
+        et.spawnTimer = 0.78;
+        et.waveStep++;
+        audio.playBoneSpawn();
+
+        const count = 8;
+        const baseAngle = (et.waveStep * 0.45) % (Math.PI * 2);
+        const radius = Math.max(width, height) * 0.68;
+        const speed = 132 + Math.min(70, state.turnCount * 7);
+
+        for (let i = 0; i < count; i++) {
+          const ang = baseAngle + (i * Math.PI * 2) / count;
+          const sx = width / 2 + Math.cos(ang) * radius;
+          const sy = height / 2 + Math.sin(ang) * radius;
+          et.projectiles.push({
+            kind: 'orb',
+            color: i % 2 === 0 ? '#38bdf8' : '#c084fc',
+            x: sx,
+            y: sy,
+            r: 5.8,
+            vx: -Math.cos(ang) * speed,
+            vy: -Math.sin(ang) * speed
+          });
+        }
+      }
+    }
+
+    function renderCanvas() {
+      const { width, height } = getBoxMetrics();
+      ctx.clearRect(0, 0, width, height);
+
+      if (state.phase === GAME_PHASE.FIGHT_BAR) {
+        drawFightBar(width, height);
+      } else if (state.phase === GAME_PHASE.SLASH_ANIM) {
+        drawSlashEffect(width, height);
+      } else if (state.phase === GAME_PHASE.ENEMY_TURN) {
+        drawEnemyTurnScene(width, height);
+      }
+    }
+
+    function drawFightBar(width, height) {
+      const midY = height / 2;
+      const barH = Math.min(96, height - 34);
+      const topY = midY - barH / 2;
+      const leftX = 18;
+      const barW = Math.max(60, width - 36);
+
+      // Trilho da barra de precisão
+      ctx.fillStyle = '#0a0d16';
+      ctx.fillRect(leftX, topY, barW, barH);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(leftX, topY, barW, barH);
+
+      // Zona central crítica / boa
+      const centerX = width / 2;
+      const goodW = Math.min(76, barW * 0.24);
+      const critW = Math.min(22, barW * 0.07);
+
+      ctx.fillStyle = 'rgba(255, 230, 0, 0.16)';
+      ctx.fillRect(centerX - goodW / 2, topY + 2, goodW, barH - 4);
+
+      ctx.fillStyle = 'rgba(255, 30, 56, 0.28)';
+      ctx.fillRect(centerX - critW / 2, topY + 2, critW, barH - 4);
+
+      // Linha central de referência
+      ctx.strokeStyle = '#ffe600';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(centerX, topY);
+      ctx.lineTo(centerX, topY + barH);
+      ctx.stroke();
+
+      // Cursor móvel pulsante
+      const cx = state.fightBar.cursorX;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - 5, topY - 4, 10, barH + 8);
+      ctx.strokeStyle = '#ff1e38';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 5, topY - 4, 10, barH + 8);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '10px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PRESSIONE Z / ENTER / TOQUE NO CENTRO!', width / 2, topY - 10);
+    }
+
+    function drawSlashEffect(width, height) {
+      const progress = state.slash.timer / state.slash.duration;
+      const cx = width / 2;
+      const cy = height / 2;
+
+      // Rastro diagonal de corte em pixel art
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.45);
+      const span = 120 * Math.min(1, progress * 2.2);
+      ctx.strokeStyle = progress < 0.5 ? '#ffffff' : '#ffe600';
+      ctx.lineWidth = Math.max(2, 10 * (1 - progress));
+      ctx.beginPath();
+      ctx.moveTo(-span, 0);
+      ctx.lineTo(span, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // Indicador numérico de dano e precisão
+      ctx.fillStyle = '#ff2a4b';
+      ctx.font = '14px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`-${state.slash.damageDealt}`, cx, cy - 18 - progress * 16);
+
+      ctx.fillStyle = '#ffe600';
+      ctx.font = '9px "Press Start 2P", monospace';
+      ctx.fillText(state.slash.accuracyLabel, cx, cy + 28);
+    }
+
+    function drawEnemyTurnScene(width, height) {
+      const et = state.enemyTurn;
+
+      // Desenha lasers / fendas primeiro (aviso pontilhado -> feixe ativo)
+      et.lasers.forEach((lz) => {
+        if (lz.warnTimer > 0) {
+          ctx.save();
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = '#ff8c00';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (lz.axis === 'h') {
+            ctx.moveTo(4, lz.pos);
+            ctx.lineTo(width - 4, lz.pos);
+          } else {
+            ctx.moveTo(lz.pos, 4);
+            ctx.lineTo(lz.pos, height - 4);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = 'rgba(255, 42, 75, 0.35)';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          if (lz.axis === 'h') {
+            const top = lz.pos - lz.thickness / 2;
+            ctx.fillRect(2, top, width - 4, lz.thickness);
+            ctx.strokeRect(2, top, width - 4, lz.thickness);
+          } else {
+            const left = lz.pos - lz.thickness / 2;
+            ctx.fillRect(left, 2, lz.thickness, height - 4);
+            ctx.strokeRect(left, 2, lz.thickness, height - 4);
+          }
+        }
+      });
+
+      // Desenha projéteis (ossos brancos clássicos e orbes energéticos)
+      et.projectiles.forEach((proj) => {
+        if (proj.kind === 'bone') {
+          ctx.fillStyle = proj.color || '#ffffff';
+          ctx.fillRect(proj.x, proj.y, proj.w, proj.h);
+
+          // Extremidades arredondadas/retangulares estilo osso pixelado
+          ctx.fillStyle = '#ffffff';
+          if (proj.h > proj.w) {
+            ctx.fillRect(proj.x - 2, proj.y, proj.w + 4, 4);
+            ctx.fillRect(proj.x - 2, proj.y + proj.h - 4, proj.w + 4, 4);
+          } else {
+            ctx.fillRect(proj.x, proj.y - 2, 4, proj.h + 4);
+            ctx.fillRect(proj.x + proj.w - 4, proj.y - 2, 4, proj.h + 4);
+          }
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, proj.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = proj.color || '#60a5fa';
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+        }
+      });
+
+      // Desenha a Alma Vermelha (Determinação) com piscar durante invulnerabilidade
+      const blinkSkip =
+        state.player.invulnTimer > 0 && Math.floor(state.player.invulnTimer * 18) % 2 === 0;
+      if (!blinkSkip) {
+        drawRedSoul(state.player.x, state.player.y, state.player.size, state.keys.shift);
+      }
+    }
+
+    /**
+     * Desenha o coração vermelho clássico de Determinação em estilo pixelado
+     */
+    function drawRedSoul(cx, cy, size, isFocused) {
+      const s = size / 14;
+      ctx.save();
+      ctx.translate(Math.round(cx), Math.round(cy));
+
+      // Aura sutil quando em modo foco (Shift)
+      if (isFocused) {
+        ctx.fillStyle = 'rgba(255, 230, 0, 0.25)';
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#ff1e38';
+      ctx.beginPath();
+      ctx.moveTo(0, 5.5 * s);
+      ctx.bezierCurveTo(-7.5 * s, 0.5 * s, -7.5 * s, -6.5 * s, -3.2 * s, -6.5 * s);
+      ctx.bezierCurveTo(-1.1 * s, -6.5 * s, 0, -4.8 * s, 0, -3.4 * s);
+      ctx.bezierCurveTo(0, -4.8 * s, 1.1 * s, -6.5 * s, 3.2 * s, -6.5 * s);
+      ctx.bezierCurveTo(7.5 * s, -6.5 * s, 7.5 * s, 0.5 * s, 0, 5.5 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // Brilho na parte superior esquerda do coração
+      ctx.fillStyle = '#ff9aa6';
+      ctx.fillRect(-4.2 * s, -4.2 * s, 2 * s, 2 * s);
+
+      ctx.restore();
+    }
+
+    function getIdleNarration() {
+      if (state.enemy.spareReady) {
+        return 'O nome da Íris está amarelo! Ela reconhece a sua habilidade.';
+      }
+      if (state.player.hp <= 6) {
+        return 'Sua alma oscila sob o frio intenso... mantenha a Determinação!';
+      }
+      const lines = [
+        'Íris observa seus movimentos com um sorriso superior.',
+        'Chamas azuis e roxas crepitam silenciosamente ao redor da arena.',
+        'O headset neon da Íris brilha no ritmo da batalha.',
+        'Você sente o ar gelar. Prepare-se para o próximo padrão.'
+      ];
+      return lines[(state.turnCount - 1) % lines.length];
+    }
+
+    function showEndScreen(title, quote, titleColor = '#ffe600') {
+      state.phase = titleColor === '#ff2a4b' ? GAME_PHASE.GAME_OVER : GAME_PHASE.VICTORY_SPARE;
+      syncMainActionButtons();
+      dom.endTitle.textContent = title;
+      dom.endTitle.style.color = titleColor;
+      dom.endQuote.textContent = quote;
+      dom.endOverlay.classList.add('visible');
+    }
+
+    function damagePlayer(amount) {
+      if (state.player.invulnTimer > 0 || state.phase !== GAME_PHASE.ENEMY_TURN) return;
+
+      state.player.hp = Math.max(0, state.player.hp - amount);
+      state.player.invulnTimer = state.player.invulnDuration;
+      audio.playPlayerHurt();
+      refreshStatusHud();
+
+      dom.combatBox.classList.remove('hurt-flash');
+      void dom.combatBox.offsetWidth;
+      dom.combatBox.classList.add('hurt-flash');
+      setTimeout(() => dom.combatBox.classList.remove('hurt-flash'), 220);
+
+      if (state.player.hp <= 0) {
+        audio.stopBgm();
+        audio.playGameOverJingle();
+        setEnemySpeech('Game over. Eu avisei que você não estava no meu nível.');
+        showEndScreen(
+          'A DETERMINAÇÃO SE QUEBROU',
+          'O frio da Íris congelou sua alma... mas você não pode desistir agora!',
+          '#ff2a4b'
+        );
+      }
+    }
+
+    function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy <= cr * cr;
+    }
+
+    function updateGame(dt) {
+      // Atualiza efeito de digitação na caixa narrativa
+      if (state.phase === GAME_PHASE.NARRATIVE) {
+        const tw = state.typewriter;
+        if (tw.shownChars < tw.fullText.length) {
+          tw.timer += dt;
+          const step = 1 / tw.speed;
+          while (tw.timer >= step && tw.shownChars < tw.fullText.length) {
+            tw.timer -= step;
+            tw.shownChars++;
+            if (tw.shownChars % 2 === 0 && tw.fullText[tw.shownChars - 1] !== ' ') {
+              audio.playTextBlip(350);
+            }
+          }
+          renderNarrativeOverlay();
+        }
+        return;
+      }
+
+      // Atualiza cursor da barra de LUTAR
+      if (state.phase === GAME_PHASE.FIGHT_BAR && state.fightBar.active) {
+        const { width } = getBoxMetrics();
+        const pad = 24;
+        const minX = pad;
+        const maxX = Math.max(minX + 10, width - pad);
+
+        state.fightBar.cursorX += state.fightBar.dir * state.fightBar.speed * dt;
+        if (state.fightBar.cursorX >= maxX) {
+          state.fightBar.cursorX = maxX;
+          state.fightBar.dir = -1;
+        } else if (state.fightBar.cursorX <= minX) {
+          state.fightBar.cursorX = minX;
+          state.fightBar.dir = 1;
+        }
+        return;
+      }
+
+      // Atualiza animação de corte e avança para o turno do inimigo
+      if (state.phase === GAME_PHASE.SLASH_ANIM) {
+        state.slash.timer += dt;
+        if (state.slash.timer >= state.slash.duration) {
+          startEnemyTurn();
+        }
+        return;
+      }
+
+      // Atualiza turno de ataque da Íris e movimentação da alma
+      if (state.phase === GAME_PHASE.ENEMY_TURN) {
+        const { width, height } = getBoxMetrics();
+        const et = state.enemyTurn;
+        et.timer += dt;
+
+        if (state.player.invulnTimer > 0) {
+          state.player.invulnTimer = Math.max(0, state.player.invulnTimer - dt);
+        }
+
+        // Movimento da alma vermelha
+        let moveX = 0;
+        let moveY = 0;
+        if (state.keys.left) moveX -= 1;
+        if (state.keys.right) moveX += 1;
+        if (state.keys.up) moveY -= 1;
+        if (state.keys.down) moveY += 1;
+
+        if (moveX !== 0 || moveY !== 0) {
+          const norm = Math.hypot(moveX, moveY);
+          const spd = state.keys.shift ? state.player.slowSpeed : state.player.speed;
+          state.player.x += (moveX / norm) * spd * dt;
+          state.player.y += (moveY / norm) * spd * dt;
+          clampSoulToBox(width, height);
+        }
+
+        // Gera ondas de projéteis/lasers do padrão atual
+        spawnEnemyPatternChunk(dt);
+
+        const soulHitRadius = state.player.size * 0.34;
+
+        // Atualiza lasers e verifica colisão quando ativos
+        for (let i = et.lasers.length - 1; i >= 0; i--) {
+          const lz = et.lasers[i];
+          if (lz.warnTimer > 0) {
+            lz.warnTimer -= dt;
+            if (lz.warnTimer <= 0 && !lz.fired) {
+              lz.fired = true;
+              audio.playLaserFire();
+            }
+          } else {
+            lz.activeTimer -= dt;
+            if (lz.axis === 'h') {
+              if (Math.abs(state.player.y - lz.pos) <= lz.thickness / 2 + soulHitRadius) {
+                damagePlayer(4);
+              }
+            } else {
+              if (Math.abs(state.player.x - lz.pos) <= lz.thickness / 2 + soulHitRadius) {
+                damagePlayer(4);
+              }
+            }
+            if (lz.activeTimer <= 0) {
+              et.lasers.splice(i, 1);
+            }
+          }
+        }
+
+        // Atualiza projéteis e verifica colisão com a alma
+        for (let i = et.projectiles.length - 1; i >= 0; i--) {
+          const p = et.projectiles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          if (p.kind === 'bone') {
+            if (
+              p.x > width + 40 ||
+              p.x + p.w < -40 ||
+              p.y > height + 40 ||
+              p.y + p.h < -40
+            ) {
+              et.projectiles.splice(i, 1);
+              continue;
+            }
+            if (circleRectCollide(state.player.x, state.player.y, soulHitRadius, p.x, p.y, p.w, p.h)) {
+              damagePlayer(4);
+            }
+          } else {
+            if (
+              p.x < -30 ||
+              p.x > width + 30 ||
+              p.y < -30 ||
+              p.y > height + 30
+            ) {
+              et.projectiles.splice(i, 1);
+              continue;
+            }
+            const dist = Math.hypot(state.player.x - p.x, state.player.y - p.y);
+            if (dist <= soulHitRadius + p.r * 0.85) {
+              damagePlayer(4);
+            }
+          }
+        }
+
+        // Fim do turno da Íris
+        if (et.timer >= et.duration && state.phase === GAME_PHASE.ENEMY_TURN) {
+          et.projectiles = [];
+          et.lasers = [];
+          enterNarrativePhase(getIdleNarration());
+        }
+      }
+    }
+
+    let lastTimestamp = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateGame(dt);
+      renderCanvas();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /**
+     * =========================================================================
+     * CONTROLES DE TECLADO, TOUCH E REINÍCIO
+     * =========================================================================
+     */
+    function moveSubmenuIndex(delta) {
+      let maxLen = 1;
+      if (state.phase === GAME_PHASE.SUBMENU_ACT) {
+        maxLen = ACT_OPTIONS.length;
+      } else if (state.phase === GAME_PHASE.SUBMENU_ITEM) {
+        maxLen = Math.max(1, state.items.length);
+      } else if (state.phase === GAME_PHASE.SUBMENU_MERCY) {
+        maxLen = 2;
+      }
+      state.submenuIndex = (state.submenuIndex + delta + maxLen) % maxLen;
+      audio.playCursor();
+      renderSubmenuOverlay();
+    }
+
+    function moveMainActionIndex(delta) {
+      state.selectedMainBtn = (state.selectedMainBtn + delta + 4) % 4;
+      audio.playCursor();
+      syncMainActionButtons();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      const key = e.key.toLowerCase();
+
+      if (
+        code === 'ArrowUp' ||
+        code === 'ArrowDown' ||
+        code === 'ArrowLeft' ||
+        code === 'ArrowRight' ||
+        code === 'Space'
+      ) {
+        e.preventDefault();
+      }
+
+      if (code === 'ShiftLeft' || code === 'ShiftRight') {
+        state.keys.shift = true;
+        dom.touchSlowBtn.classList.add('focus-active');
+      }
+
+      if (code === 'ArrowUp' || key === 'w') {
+        if (!state.keys.up) {
+          state.keys.up = true;
+          if (
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveSubmenuIndex(-1);
+          }
+        }
+      }
+
+      if (code === 'ArrowDown' || key === 's') {
+        if (!state.keys.down) {
+          state.keys.down = true;
+          if (
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveSubmenuIndex(1);
+          }
+        }
+      }
+
+      if (code === 'ArrowLeft' || key === 'a') {
+        if (!state.keys.left) {
+          state.keys.left = true;
+          if (
+            state.phase === GAME_PHASE.NARRATIVE ||
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveMainActionIndex(-1);
+          }
+        }
+      }
+
+      if (code === 'ArrowRight' || key === 'd') {
+        if (!state.keys.right) {
+          state.keys.right = true;
+          if (
+            state.phase === GAME_PHASE.NARRATIVE ||
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveMainActionIndex(1);
+          }
+        }
+      }
+
+      if (key === 'z' || code === 'Enter' || code === 'Space') {
+        if (!e.repeat) {
+          audio.startBgm();
+          if (state.phase === GAME_PHASE.GAME_OVER || state.phase === GAME_PHASE.VICTORY_SPARE) {
+            restartBattle();
+          } else {
+            confirmCurrentSelection();
+          }
+        }
+      }
+
+      if (key === 'x' || code === 'Escape') {
+        if (!e.repeat) {
+          cancelSubmenu();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      const key = e.key.toLowerCase();
+
+      if (code === 'ShiftLeft' || code === 'ShiftRight') {
+        state.keys.shift = false;
+        dom.touchSlowBtn.classList.remove('focus-active');
+      }
+      if (code === 'ArrowUp' || key === 'w') state.keys.up = false;
+      if (code === 'ArrowDown' || key === 's') state.keys.down = false;
+      if (code === 'ArrowLeft' || key === 'a') state.keys.left = false;
+      if (code === 'ArrowRight' || key === 'd') state.keys.right = false;
+    });
+
+    // Botões direcionais touch
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const dir = btn.getAttribute('data-dir');
+
+      const pressDir = (ev) => {
+        ev.preventDefault();
+        audio.startBgm();
+        btn.classList.add('pressed');
+        if (dir === 'up') {
+          state.keys.up = true;
+          if (
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveSubmenuIndex(-1);
+          }
+        } else if (dir === 'down') {
+          state.keys.down = true;
+          if (
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveSubmenuIndex(1);
+          }
+        } else if (dir === 'left') {
+          state.keys.left = true;
+          if (
+            state.phase === GAME_PHASE.NARRATIVE ||
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveMainActionIndex(-1);
+          }
+        } else if (dir === 'right') {
+          state.keys.right = true;
+          if (
+            state.phase === GAME_PHASE.NARRATIVE ||
+            state.phase === GAME_PHASE.SUBMENU_ACT ||
+            state.phase === GAME_PHASE.SUBMENU_ITEM ||
+            state.phase === GAME_PHASE.SUBMENU_MERCY
+          ) {
+            moveMainActionIndex(1);
+          }
+        }
+      };
+
+      const releaseDir = (ev) => {
+        ev.preventDefault();
+        btn.classList.remove('pressed');
+        if (dir === 'up') state.keys.up = false;
+        if (dir === 'down') state.keys.down = false;
+        if (dir === 'left') state.keys.left = false;
+        if (dir === 'right') state.keys.right = false;
+      };
+
+      btn.addEventListener('pointerdown', pressDir);
+      btn.addEventListener('pointerup', releaseDir);
+      btn.addEventListener('pointerleave', releaseDir);
+      btn.addEventListener('pointercancel', releaseDir);
+    });
+
+    dom.touchConfirmBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      audio.startBgm();
+      confirmCurrentSelection();
+    });
+
+    dom.touchSlowBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      state.keys.shift = !state.keys.shift;
+      dom.touchSlowBtn.classList.toggle('focus-active', state.keys.shift);
+    });
+
+    dom.muteBtn.addEventListener('click', () => {
+      const muted = audio.toggleMute();
+      dom.muteBtn.textContent = muted ? 'SOM: MUDO' : 'SOM: LIGADO';
+    });
+
+    dom.quickResetBtn.addEventListener('click', () => {
+      audio.playSelect();
+      restartBattle();
+    });
+
+    dom.enemySpriteWrap.addEventListener('click', () => {
+      audio.playCursor();
+      setEnemySpeech('Ei, sem tocar sem permissão! Usa os botões aí embaixo.');
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    /**
+     * Reinicia completamente a batalha para o estado inicial
+     */
+    function restartBattle() {
+      dom.endOverlay.classList.remove('visible');
+      dom.endOverlay.classList.remove('visible');
+      dom.endTitle.style.color = '';
+
+      state.selectedMainBtn = 0;
+      state.submenuIndex = 0;
+      state.turnCount = 1;
+      state.patternIndex = 0;
+
+      state.player.hp = 20;
+      state.player.maxHp = 20;
+      state.player.invulnTimer = 0;
+
+      state.enemy.hp = 90;
+      state.enemy.maxHp = 90;
+      state.enemy.mercy = 0;
+      state.enemy.spareReady = false;
+      state.enemy.actedPraise = false;
+      state.enemy.actedTease = false;
+      state.enemy.actedCheck = false;
+
+      state.items = [
+        {
+          id: 'pie',
+          name: 'Torta Caramelo/Canela',
+          heal: 20,
+          desc: 'Cura HP totalmente (20 HP). Aroma doce e reconfortante.'
+        },
+        {
+          id: 'snack',
+          name: 'Lanche Monstro',
+          heal: 12,
+          desc: 'Restaura 12 HP. Crocante e surpreendentemente saboroso.'
+        },
+        {
+          id: 'tea',
+          name: 'Chá de Determinação',
+          heal: 8,
+          desc: 'Cura 8 HP e aquece o espírito da alma vermelha.'
+        }
+      ];
+
+      state.enemyTurn.projectiles = [];
+      state.enemyTurn.lasers = [];
+
+      updateEnemyMood('NEUTRO');
+      setEnemySpeech('Patético. Achou mesmo que ia acompanhar a Íris do Fogo Gelado? Eu mal comecei a me aquecer.');
+      refreshStatusHud();
+      audio.startBgm();
+      enterNarrativePhase('Íris, IA do Fogo Gelado, entra na arena com seu headset neon.');
+    }
+
+    // Inicialização na carga da página
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      centerSoulInBox();
+      refreshStatusHud();
+      updateEnemyMood('NEUTRO');
+      enterNarrativePhase('Íris, IA do Fogo Gelado, entra na arena com seu headset neon.');
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
+```
